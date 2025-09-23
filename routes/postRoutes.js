@@ -1,7 +1,10 @@
 const express = require('express');
-const Post = require('../models/Post');
-
 const router = express.Router();
+
+
+// handle import Post model
+
+const Post = require('../models/Post');
 
 // fetch all posts
 router.get("/all-posts", async (req, res) => {
@@ -87,6 +90,88 @@ router.delete("/delete-post/:id", async (req, res) => {
     }catch (error) {
         console.error("Error deleting post", error);
         res.status(500).json({ message: "Server Error" });
+    }
+});
+
+// handle comments routes
+const Comment = require('../models/Comments');
+
+// 1. Add a comment to a post
+router.post('/comment-post/:postId', async (req, res) => {
+    const { postId } = req.params;
+    const { name, email, content, commentText } = req.body;
+
+    if (!name || !email || !content || !commentText) {
+        return res.status(400).json({ message: "All fields are required" });
+    }
+
+    try {
+        const postExists = await post.findById(postId);
+        if (!postExists) {
+            return res.status(404).json({ message: "Post not found" });
+        }
+
+        const newComment = new Comment({
+            post: postId,
+            name,
+            email,
+            content,
+            commentText,
+        });
+
+        await newComment.save();
+        res.status(201).json({ message: "Comment added successfully", newComment });
+    } catch (error) {
+        console.error('Error creating comment:', error);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
+// 2. Fetch all comments for a post
+router.get('/comments/:postId', async (req, res) => {
+    const { postId } = req.params;
+    try {
+        const comments = await Comment.find({ post: postId }).sort({ createdAt: -1 });
+        res.status(200).json({ message: "Comments fetched successfully", comments });
+    } catch (error) {
+        console.error('Error fetching comments:', error);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
+// 3. Update a comment by id
+router.put('/update-comment/:id', async (req, res) => {
+    const { id } = req.params;
+    const { content, commentText } = req.body;
+
+    try {
+        const updatedComment = await Comment.findByIdAndUpdate(
+            id,
+            { content, commentText },
+            { new: true }
+        );
+        if (!updatedComment) {
+            return res.status(404).json({ message: "Comment not found" });
+        }
+        res.status(200).json({ message: "Comment updated successfully", updatedComment });
+    } catch (error) {
+        console.error('Error updating comment:', error);
+        res.status(500).json({ message: 'Internal server error' });
+    }
+});
+
+// 4. Delete a comment by id
+router.delete('/delete-comment/:id', async (req, res) => {
+    const { id } = req.params;
+    try {
+        const deletedComment = await Comment.findByIdAndDelete(id);
+        if (!deletedComment) {
+            return res.status(404).json({ message: "Comment not found" });
+        }
+        res.status(200).json({ message: "Comment deleted successfully", deletedComment });
+    } catch (error) {
+        console.error('Error deleting comment:', error);
+        res.status(500).json({ message: 'Internal server error' });
     }
 });
 
