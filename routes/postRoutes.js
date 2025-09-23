@@ -5,12 +5,13 @@ const router = express.Router();
 // handle import Post model
 
 const Post = require('../models/Post');
+const Comment = require('../models/Comments');
 
 // fetch all posts
 router.get("/all-posts", async (req, res) => {
     try {
         const posts = await Post.find();
-        res.status(200).json({message: "All posts fetched", posts});
+        res.status(200).json({ message: "All posts fetched", posts });
     } catch (error) {
         console.error("Error fetching posts", error);
         res.status(500).json({ message: "Server Error" });
@@ -31,7 +32,7 @@ router.post("/create-post", async (req, res) => {
         const newPost = new Post({ title, content, postImg, category, tags });
         await newPost.save();
         res.status(201).json({ message: "Post created successfully", post: newPost });
-    }catch (error) {
+    } catch (error) {
         console.error("Error creating post", error);
         res.status(500).json({ message: "Server Error" });
     }
@@ -46,7 +47,7 @@ router.get("/single-post/:id", async (req, res) => {
             return res.status(404).json({ message: "Post not found" });
         }
         res.status(200).json({ message: "Post fetched", post });
-    }catch (error) {
+    } catch (error) {
         console.error("Error fetching post", error);
         res.status(500).json({ message: "Server Error" });
     }
@@ -72,7 +73,7 @@ router.put("/update-post/:id", async (req, res) => {
             return res.status(404).json({ message: "Post not found" });
         }
         res.status(200).json({ message: "Post updated successfully", post: updatedPost });
-    }catch (error) {
+    } catch (error) {
         console.error("Error updating post", error);
         res.status(500).json({ message: "Server Error" });
     }
@@ -86,16 +87,16 @@ router.delete("/delete-post/:id", async (req, res) => {
         if (!deletedPost) {
             return res.status(404).json({ message: "Post not found" });
         }
-        res.status(200).json({ message: "Post deleted successfully", post: deleted  });
-    }catch (error) {
+        res.status(200).json({ message: "Post deleted successfully", post: deleted });
+    } catch (error) {
         console.error("Error deleting post", error);
         res.status(500).json({ message: "Server Error" });
     }
 });
 
 // handle comments routes
-const Comment = require('../models/Comments');
 
+// 1. Add a comment to a post
 // 1. Add a comment to a post
 router.post('/comment-post/:postId', async (req, res) => {
     const { postId } = req.params;
@@ -106,7 +107,7 @@ router.post('/comment-post/:postId', async (req, res) => {
     }
 
     try {
-        const postExists = await post.findById(postId);
+        const postExists = await Post.findById(postId); 
         if (!postExists) {
             return res.status(404).json({ message: "Post not found" });
         }
@@ -120,12 +121,13 @@ router.post('/comment-post/:postId', async (req, res) => {
         });
 
         await newComment.save();
-        res.status(201).json({ message: "Comment added successfully", newComment });
+        res.status(201).json({ message: "Comment added successfully", comment: newComment });
     } catch (error) {
         console.error('Error creating comment:', error);
         res.status(500).json({ message: 'Internal server error' });
     }
 });
+
 
 // 2. Fetch all comments for a post
 router.get('/comments/:postId', async (req, res) => {
